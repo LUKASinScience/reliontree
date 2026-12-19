@@ -42,7 +42,7 @@ from .relion_maps import list_job_maps
 from .relion_volume import volume_payload
 from .view3d_page import render_view3d
 from .relion_diff import diff_options, diff_many_options, job_context
-from .relion_export import history_rows, rows_to_csv, rows_to_markdown
+from .relion_export import history_rows, provenance_record, rows_to_csv, rows_to_markdown
 from .relion_methods import draft_methods_paragraph
 from .relion_orientation import job_orientation
 from . import relion_plan
@@ -119,6 +119,8 @@ def cmd_tree(args):
         _write(html, out)
         if not args.out:
             webbrowser.open(Path(out).resolve().as_uri())
+    elif args.format == "record":
+        _write(json.dumps(provenance_record(project, tree, jobs), indent=1), args.out)
     elif args.format == "json":
         _write(json.dumps({
             "project": str(project),
@@ -999,9 +1001,9 @@ def _build_parser():
         sp.add_argument("--max-hops", type=_positive_int, default=None, help="limit upstream depth from --job (positive; omit for the whole lineage)")
         sp.add_argument("-o", "--out", help="output file (default: stdout, or tree.html for --format html)")
 
-    sp = sub.add_parser("tree", help="job lineage as text/svg/html/json")
+    sp = sub.add_parser("tree", help="job lineage as text/svg/html/json, or a provenance record")
     common(sp)
-    sp.add_argument("--format", choices=["text", "svg", "html", "json"], default="text")
+    sp.add_argument("--format", choices=["text", "svg", "html", "json", "record"], default="text")
     sp.set_defaults(func=cmd_tree)
 
     sp = sub.add_parser("table", help="job lineage as a CSV/Markdown table")

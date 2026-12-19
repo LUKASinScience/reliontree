@@ -5,7 +5,7 @@ All commands take the project directory as first argument (default: found from t
 | Command | Purpose |
 |---|---|
 | `reliontree` / `watch` | live local view in the browser |
-| `tree` | job lineage as text, JSON, SVG or HTML |
+| `tree` | job lineage as text, JSON, SVG, HTML or provenance record |
 | `table` | job history as CSV or Markdown |
 | `methods` | draft methods paragraph |
 | `diff --job A --job B [...]` | compare recorded options |
@@ -43,6 +43,11 @@ reliontree tree . --job Class3D/job012 --max-hops 3
 `--format json` is the integration point for scripts or AI agents: a
 structured graph (`jobs`, `parents`, `artifacts`, `stats`) instead of text to
 parse, with defined exit codes (see below).
+
+`--format record -o record.json` writes a provenance record ("labprov", schema version 1) that the Provenance tab
+of LaBook opens: jobs, status, parameters and input/output files. Paths are relative to the project (files outside
+it keep only their name) and `qsub*` queue settings are left out. Other parameter text is copied as is, so read the
+file before you share it.
 
 ### `table` — job history as CSV/Markdown
 
