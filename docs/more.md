@@ -55,4 +55,4 @@ same subcommands and options) on `PATH`.
 
 ## Other tools
 
-reliontree is standalone. [LaBook](https://github.com/LUKASinScience/LaBook) can read the same RELION project folders (its Provenance tab drafts a Methods paragraph and exports a JSON record). The two tools do not exchange data; reliontree is the interactive view, LaBook the notebook. [relion-origin](https://github.com/LUKASinScience/relion-origin) is a QC tool for RELION particle sets and depends on reliontree.
+reliontree is standalone. [LaBook](https://github.com/LUKASinScience/LaBook) can read the same RELION project folders (its [Provenance tab](https://lukasinscience.github.io/LaBook/guide/lab-memory-provenance/) drafts a Methods paragraph and exports a JSON record). The two tools do not exchange data; reliontree is the interactive view, LaBook the notebook. [relion-origin](https://github.com/LUKASinScience/relion-origin) is a QC tool for RELION particle sets and depends on reliontree.
