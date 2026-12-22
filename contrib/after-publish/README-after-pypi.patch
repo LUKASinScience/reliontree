@@ -1,26 +1,21 @@
 --- a/README.md
 +++ b/README.md
-@@ -22,10 +22,9 @@
- Works on a workstation, an HPC login node (no X11, no root),
- or a cloud VM, with the same single command.
+@@ -14,14 +14,13 @@
  
--reliontree is not on PyPI yet, so install it straight from GitHub:
+ ## Install and start
+ 
+-Not on PyPI yet, so run it straight from GitHub, from inside a RELION project directory:
 -
  ```bash
--uvx --from git+https://github.com/LUKASinScience/reliontree reliontree     # isolated environment, nothing left behind
-+uvx reliontree                  # isolated environment, nothing left behind
-+pip install reliontree          # or install it persistently (Python 3.9 or newer, no further dependencies)
+-uvx --from git+https://github.com/LUKASinScience/reliontree reliontree
++uvx reliontree
  ```
  
- Run from inside (or under) a RELION project directory. Zero arguments:
-@@ -36,9 +35,7 @@
- browser (a login node), use `reliontree tree --format html -o tree.html`
- for the old single-file static export instead.
+-It finds `default_pipeline.star` and opens a live view in your browser. No `uv`? Install it with
+-`pip install "git+https://github.com/LUKASinScience/reliontree"` (Python 3.9 or newer) and run `reliontree`.
++Run it from inside a RELION project directory: it finds `default_pipeline.star` and opens a live view in your browser.
++No `uv`? Install it with `pip install reliontree` (Python 3.9 or newer) and run `reliontree`. The development version:
++`pip install "git+https://github.com/LUKASinScience/reliontree"`.
  
--No `uv`? `pipx run --spec git+https://github.com/LUKASinScience/reliontree reliontree` works the same way.
--Want it installed persistently in an existing env:
--`pip install "git+https://github.com/LUKASinScience/reliontree"` (Python 3.9 or newer, no further dependencies).
-+No `uv`? `pipx run reliontree` works the same way. The development version: `pip install "git+https://github.com/LUKASinScience/reliontree"`.
- 
- ![reliontree — job tree view](https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/screenshot-tree.png)
- 
+ On a cluster, forward the port with SSH and open the address `reliontree` prints. It carries a login code (`?k=...`),
+ so other users on a shared node get a 403.
