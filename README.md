@@ -1,10 +1,20 @@
-# reliontree
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/logo.svg" alt="reliontree logo" width="96">
+
+<h1>reliontree</h1>
 
 One job, one cheese, one relentless mouse. Welcome to reliontree — the map of the hunt.
 
-![the mouse's hunting journey across a job tree](https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/mouse-hunt.gif)
+[![Tests](https://github.com/LUKASinScience/reliontree/actions/workflows/tests.yml/badge.svg)](https://github.com/LUKASinScience/reliontree/actions/workflows/tests.yml)
+![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-green)](https://github.com/LUKASinScience/reliontree/blob/main/LICENSE)
 
 [![Open the guide](https://img.shields.io/badge/%F0%9F%93%96_Open_the_guide-2563eb?style=for-the-badge)](https://lukasinscience.github.io/reliontree/)
+
+</div>
+
+![the mouse's hunting journey across a job tree](https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/mouse-hunt.gif)
 
 **See your whole RELION project as a job tree in the browser.**
 
@@ -28,8 +38,6 @@ It finds `default_pipeline.star` and opens a live view in your browser. No `uv`?
 On a cluster, forward the port with SSH and open the address `reliontree` prints. It carries a login code (`?k=...`),
 so other users on a shared node get a 403.
 
-![reliontree — live browsing demo](https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/demo.gif)
-
 ## Commands
 
 ```bash
@@ -50,22 +58,36 @@ reliontree tree . --format html -o tree.html      # one static file, no server
 | Scripts and AI assistants (read-only MCP server) | [Scripts and AI](https://lukasinscience.github.io/reliontree/ai/) |
 | Python library, desktop app, SLURM and modules, notes from other tools | [Library and other tools](https://lukasinscience.github.io/reliontree/more/) |
 
-![reliontree — class cards with projections and sections](https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/screenshot-classes.png)
+<table>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/screenshot-tree.png" alt="Job tree view"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/screenshot-classes.png" alt="Class cards with projections and sections"></td>
+</tr>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/screenshot-3d-viewer.png" alt="Built-in 3D viewer, four classes"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/screenshot-fsc.png" alt="FSC curves (synthetic example project)"></td>
+</tr>
+</table>
 
 *Screenshots: RELION 5 tutorial data (β-galactosidase, JEOL CRYO ARM 200, recorded by T. Kato, N. Terahara and K. Namba,
 Osaka University; full data set [EMPIAR-10204](https://www.ebi.ac.uk/empiar/EMPIAR-10204/), DOI
 [10.6019/EMPIAR-10204](https://doi.org/10.6019/EMPIAR-10204), CC0) processed with
 [RELION](https://relion.readthedocs.io) following its
 [tutorial](https://relion.readthedocs.io/en/latest/SPA_tutorial/Introduction.html); only the precalculated results are shown.
+The FSC plot is from a synthetic example project.
 If you use RELION, please cite it as described on its website, e.g. Scheres SHW, *J. Struct. Biol.* 180, 519 (2012).*
 
-## Why "reliontree"
+<details>
+<summary><b>Why "reliontree"</b></summary>
 
 In relion, the mouse cursor hunts down exactly one piece of cheese per
 job, chasing it all the way to the end. reliontree is about the whole
 job tree: the mouse's full hunting journey across every job, in one run.
 
-## Origin
+</details>
+
+<details>
+<summary><b>Origin</b></summary>
 
 The pipeline-parsing and job-tree-diagram logic here started as the
 Qt/ChimeraX-free core of the
@@ -73,6 +95,8 @@ Qt/ChimeraX-free core of the
 plugin's RELION History tab — extracted into its own package since it
 never needed ChimeraX to begin with. Homepage:
 [github.com/LUKASinScience/ChimeraX-InstantMap](https://github.com/LUKASinScience/ChimeraX-InstantMap).
+
+</details>
 
 ## Authors
 
