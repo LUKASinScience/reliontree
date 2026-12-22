@@ -641,8 +641,6 @@ def make_server(args):
     # in this process; the URL that `watch` prints holds a reusable one (the terminal is private), `reliontree render` mints
     # a one-time one per Chrome run (its command line is visible to other users via `ps`, a spent code is worthless).
     codes = {}
-    cookie_name = "reliontree_%d" % args.port
-    own_hosts = ("127.0.0.1:%d" % args.port, "localhost:%d" % args.port)
 
     class Handler(BaseHTTPRequestHandler):
         def _own_origin(self):
@@ -843,14 +841,17 @@ def make_server(args):
             pass  # keep stdout clean; errors still surface via the page
 
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    port = server.server_address[1]     # the real one: --port 0 lets the system pick
+    cookie_name = "reliontree_%d" % port
+    own_hosts = ("127.0.0.1:%d" % port, "localhost:%d" % port)
     server.page_token, server.view_state = page_token, ""
 
     def login_url(once=False):
         code = secrets.token_urlsafe(16)
         codes[code] = once
-        return "http://127.0.0.1:%d/?k=%s" % (args.port, code)
+        return "http://127.0.0.1:%d/?k=%s" % (port, code)
     server.login_url = login_url
-    return server, "http://127.0.0.1:%d/" % args.port
+    return server, "http://127.0.0.1:%d/" % port
 
 
 def cmd_render(args):
@@ -923,7 +924,7 @@ def cmd_watch(args):
     print("reliontree watch: %s (refreshing every %ds, Ctrl-C to stop)" % (url, args.interval), flush=True)
     if os.environ.get("SSH_CONNECTION"):    # on a login node: the command for the laptop that forwards the port
         host = os.environ.get("HOSTNAME") or "<this-host>"
-        print("on your own computer:  ssh -L %d:127.0.0.1:%d %s   then open the address above in its browser" % (args.port, args.port, host), flush=True)
+        print("on your own computer:  ssh -L %d:127.0.0.1:%d %s   then open the address above in its browser" % (server.server_address[1], server.server_address[1], host), flush=True)
     if not args.no_open:
         webbrowser.open(url)
     try:
