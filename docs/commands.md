@@ -45,7 +45,7 @@ structured graph (`jobs`, `parents`, `artifacts`, `stats`) instead of text to
 parse, with defined exit codes (see below).
 
 `--format record -o record.json` writes a provenance record ("labprov", schema version 1) that the Provenance tab
-of LaBook opens: jobs, status, parameters and input/output files. Paths are relative to the project (files outside
+of LaBook will open from its next release on: jobs, status, parameters and input/output files. Paths are relative to the project (files outside
 it keep only their name) and `qsub*` queue settings are left out. Other parameter text is copied as is, so read the
 file before you share it.
 
