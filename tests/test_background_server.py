@@ -36,3 +36,14 @@ def test_start_serve_stop(tmp_path):
 def test_not_a_project(tmp_path):
     with pytest.raises(ValueError):
         reliontree.start_background(tmp_path, _free_port())
+
+
+def test_port_zero_uses_the_port_the_system_picked(tmp_path):
+    (tmp_path / "default_pipeline.star").write_text("data_pipeline_general\n\n_rlnPipeLineJobCounter 1\n")
+    srv = reliontree.start_background(tmp_path, 0)
+    try:
+        assert not srv.url.endswith(":0/")
+        browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+        assert browser.open(srv.server.login_url(), timeout=5).status == 200
+    finally:
+        srv.stop()
