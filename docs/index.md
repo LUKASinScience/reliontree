@@ -153,7 +153,6 @@ an in-page directory picker to switch projects. If no project is found at
 all, it still starts and lets you browse to one instead of exiting with an
 error.
 
-![reliontree — live browsing demo](assets/demo.gif)
 ![reliontree — job tree view](assets/screenshot-tree.png)
 
 ## See it
@@ -161,10 +160,6 @@ error.
 === "Job tree"
 
     ![reliontree: job tree view](assets/screenshot-tree.png)
-
-=== "Live browsing"
-
-    ![reliontree: live browsing demo](assets/demo.gif)
 
 === "FSC curves"
 
@@ -208,7 +203,7 @@ needed ChimeraX to begin with. ChimeraX-InstantMap's homepage:
 ## Authors
 
 - **Lukas W. Bauer** ([LUKASinScience](https://github.com/LUKASinScience)): author
-- **Serhat Dönmez** ([serhatdonmez98-cmd](https://github.com/serhatdonmez98-cmd)): co-author; concept, screenshots and the demo GIF
+- **Serhat Dönmez** ([serhatdonmez98-cmd](https://github.com/serhatdonmez98-cmd)): co-author; concept, screenshots
 - **Claude Code** (Anthropic): AI pair-programming assistant, wrote and reviewed a substantial part of this codebase alongside Lukas
 
 ## License

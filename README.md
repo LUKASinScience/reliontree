@@ -102,7 +102,7 @@ never needed ChimeraX to begin with. Homepage:
 
 - Lukas W. Bauer ([LUKASinScience](https://github.com/LUKASinScience)) — author
 - Serhat Dönmez ([serhatdonmez98-cmd](https://github.com/serhatdonmez98-cmd)) — co-author;
-  concept, screenshots and demo GIF for the README/docs
+  concept, screenshots for the README/docs
 - Claude Code (Anthropic) — AI pair-programming assistant, wrote and
   reviewed a substantial part of this codebase alongside Lukas
 
