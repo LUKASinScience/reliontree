@@ -392,30 +392,29 @@ def cmd_why(args):
     _write("\n".join(lines), args.out)
 
 
-def _nav_button(label, href, primary=False):
+def _nav_link(label, primary=False, **query):
+    # a plain link with an encoded query: folder names never end up inside JavaScript
     cls = "nav open-project" if primary else "nav"
-    return '<button type="button" class="%s" onclick="location.href=\'%s\'">%s</button>' % (
-        cls, html.escape(href, quote=True), html.escape(label))
+    return '<a class="%s" href="%s">%s</a>' % (cls, html.escape("/?" + urlencode(query)), html.escape(label))
 
 
 def _dir_entries_html(browse_dir, current_project=None, token=""):
     """The directory-listing part shared by the in-tree browse drawer and
     the no-project picker screen: an "open as project" button when
     `browse_dir` itself holds a default_pipeline.star, an "up" button, and
-    one button per subdirectory (`*` marks RELION projects). Buttons, not
-    links — one consistent clickable affordance everywhere in this UI."""
+    one button-styled link per subdirectory (`*` marks RELION projects)."""
     parts = []
     if (browse_dir / "default_pipeline.star").is_file() and browse_dir != current_project:
-        parts.append(_nav_button("Open this as project →", "/?open=%s&t=%s" % (browse_dir, token), primary=True))
+        parts.append(_nav_link("Open this as project →", primary=True, open=browse_dir, t=token))
     if browse_dir.parent != browse_dir:
-        parts.append(_nav_button(".. (up)", "/?browse=%s&t=%s" % (browse_dir.parent, token)))
+        parts.append(_nav_link(".. (up)", browse=browse_dir.parent, t=token))
     try:
         subdirs = sorted(p for p in browse_dir.iterdir() if p.is_dir() and not p.name.startswith("."))
     except OSError:
         subdirs = []
     for sub in subdirs:
         marker = " *" if (sub / "default_pipeline.star").is_file() else ""
-        parts.append(_nav_button(sub.name + marker, "/?browse=%s&t=%s" % (sub, token)))
+        parts.append(_nav_link(sub.name + marker, browse=sub, t=token))
     return "\n".join(parts)
 
 
@@ -447,12 +446,12 @@ _PICKER_PAGE = """<!doctype html>
   .card {{ max-width: 640px; border: 1px solid #ddd; background: white; border-radius: 8px; padding: 20px; }}
   .path {{ word-break: break-all; color: #444; margin-bottom: 10px; font-size: 13px; }}
   .note {{ color: #888; font-style: italic; }}
-  button.nav {{ display: block; width: 100%; text-align: left; margin-bottom: 4px;
+  a.nav {{ display: block; box-sizing: border-box; width: 100%; text-decoration: none; margin-bottom: 4px;
                 padding: 6px 8px; border: 1px solid #eee; border-radius: 5px;
                 background: white; cursor: pointer; font-size: 13px; color: #1565c0; }}
-  button.nav:hover {{ background: #f0f6ff; }}
-  button.nav.open-project {{ color: #fff; background: #1565c0; border-color: #1565c0; font-weight: bold; }}
-  button.nav.open-project:hover {{ background: #0d47a1; }}
+  a.nav:hover {{ background: #f0f6ff; }}
+  a.nav.open-project {{ color: #fff; background: #1565c0; border-color: #1565c0; font-weight: bold; }}
+  a.nav.open-project:hover {{ background: #0d47a1; }}
 </style>
 </head>
 <body>

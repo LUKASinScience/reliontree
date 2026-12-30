@@ -93,11 +93,12 @@ _PAGE = """<!doctype html>
   .drawer td.key {{ color: var(--text-muted); white-space: nowrap; }}
   .drawer .path {{ word-break: break-all; color: var(--text); margin-bottom: 10px; font-size: 12px; }}
   .drawer .note, .modal-box .note {{ color: var(--text-muted); font-style: italic; font-size: 12px; }}
-  .drawer button.nav {{ display: block; width: 100%; text-align: left; margin-bottom: 4px;
+  .drawer a.nav {{ display: block; box-sizing: border-box; width: 100%; text-decoration: none; margin-bottom: 4px;
+                         border: 1px solid var(--border); border-radius: 6px; background: var(--surface);
                          padding: 6px 8px; font-size: 12px; color: var(--accent); }}
-  .drawer button.nav:hover {{ background: var(--accent-bg); }}
-  .drawer button.nav.open-project {{ color: var(--accent-text); background: var(--accent); border-color: var(--accent); font-weight: bold; }}
-  .drawer button.nav.open-project:hover {{ filter: brightness(0.9); }}
+  .drawer a.nav:hover {{ background: var(--accent-bg); }}
+  .drawer a.nav.open-project {{ color: var(--accent-text); background: var(--accent); border-color: var(--accent); font-weight: bold; }}
+  .drawer a.nav.open-project:hover {{ filter: brightness(0.9); }}
 
   /* Compare needs real width for N side-by-side values -- the 320px
      side drawer that works for a single job's key/value list was always

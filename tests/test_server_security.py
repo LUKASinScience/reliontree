@@ -1,5 +1,6 @@
 """The watch server's settings / open-3d routes can lead to a shell command, so they must refuse anything that is not our own page:
 no token, wrong token, foreign Host (DNS rebinding) or foreign Origin (cross-site form) -> 403. Real server, real HTTP."""
+import html
 import http.client
 import json
 import os
@@ -8,6 +9,7 @@ import socket
 import subprocess
 import sys
 import time
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 
@@ -132,3 +134,19 @@ def test_nothing_is_served_without_the_login_cookie(server):
         assert status == 403 and "token" not in str(body).lower() and "TOKEN" not in str(body), path
     assert call(server, "GET", "/?k=wrong", {"Cookie": ""})[0] == 403
     assert call(server, "POST", "/settings", {"Cookie": "", "Content-Type": "application/json"}, "{}")[0] == 403
+
+
+def test_folder_names_stay_data_and_links_work(server):
+    """A folder name may hold quotes, &, # and markup: it is shown as text and its link opens that folder."""
+    names = ["a&b #1", "x');alert(1);('", '<b>"q"']
+    top = server["home"] / "names"
+    for n in names:
+        (top / n / "inside of it").mkdir(parents=True)
+    t = server["token"]
+    status, page = call(server, "GET", "/?" + urlencode({"browse": str(top), "t": t}))
+    assert status == 200 and "onclick=\"location.href" not in page and '<b>"q"' not in page
+    links = [html.unescape(h) for h in re.findall(r'<a class="nav" href="([^"]*)"', page)]
+    for n in names:
+        link = next(h for h in links if parse_qs(urlsplit(h).query)["browse"] == [str(top / n)])
+        status, sub = call(server, "GET", link)
+        assert status == 200 and "inside of it" in sub, n
