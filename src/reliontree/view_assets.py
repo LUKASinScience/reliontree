@@ -48,6 +48,7 @@ VIEW_CSS = """
   svg .mask-chip { cursor: pointer; }
   svg .mask-chip:hover rect { stroke: #7cb342; }
   svg .outline { pointer-events: none; }
+  #treeView svg { touch-action: none; }
   .seg { display: inline-flex; } .seg button { border-radius: 0; } .seg button:first-child { border-radius: 6px 0 0 6px; }
   .seg button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; } .seg button:disabled { opacity: .45; cursor: default; }
   svg.pathmode .job-card:not(.pa):not(.pb):not(.pab), svg.pathmode .edge:not(.pa):not(.pb):not(.pab) { opacity: 0.55; }
@@ -127,18 +128,35 @@ svgEl.addEventListener("wheel", e => {
   if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
   else { view.x += e.deltaX / view.scale; view.y += e.deltaY / view.scale; applyView(); }
 }, {passive: false});
-let drag = null;
-svgEl.addEventListener("mousedown", e => { drag = {x: e.clientX, y: e.clientY}; dragged = false; });
-window.addEventListener("mousemove", e => {
-  if (!drag || !(e.buttons & 1)) { drag = null; return; }
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+// Pointer events: one finger / mouse pans, two fingers pinch-zoom (touch-action:none on the svg hands the gestures to us).
+const ptrs = new Map();
+let pinch = null;
+svgEl.addEventListener("pointerdown", e => {
+  ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (ptrs.size === 1) dragged = false;
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); dragged = true; }
+});
+window.addEventListener("pointermove", e => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) return;
+  if (e.pointerType === "mouse" && !(e.buttons & 1)) { ptrs.delete(e.pointerId); return; }
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  if (ptrs.size === 2 && pinch) {
+    p.x = e.clientX; p.y = e.clientY;
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = svgEl.getBoundingClientRect();
+    if (d > 0) { zoomAt(d / pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch = d; }
+    return;
+  }
+  if (ptrs.size !== 1) return;
   if (!dragged && Math.hypot(dx, dy) < 4) return;
   dragged = true; svgEl.classList.add("panning");
   view.x -= dx / view.scale; view.y -= dy / view.scale;
-  drag = {x: e.clientX, y: e.clientY};
+  p.x = e.clientX; p.y = e.clientY;
   applyView();
 });
-window.addEventListener("mouseup", () => { drag = null; svgEl.classList.remove("panning"); });
+const endPtr = e => { ptrs.delete(e.pointerId); pinch = null; if (!ptrs.size) svgEl.classList.remove("panning"); };
+window.addEventListener("pointerup", endPtr);
+window.addEventListener("pointercancel", endPtr);
 window.addEventListener("resize", applyView);
 
 // ---------- path view: only the chosen path(s), re-laid out compactly ----------

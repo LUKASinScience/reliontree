@@ -38,7 +38,7 @@ body.v2d #sec{display:grid}body.v2d canvas#c,body.v2d .tag,body.v2d #legend,body
  <label class="d3" title="off: every map starts at its own level so none is empty; on: one level in real units for all maps"><input id="same" type="checkbox"> same level</label>
  <label class="d3">level <input id="lvl" type="range" min="0" max="255" value="128"><span id="lvlv"></span></label>
  <label class="d3">cut <input id="cut" type="range" min="-100" max="100" value="100"></label>
- <label>detail <select id="det"><option>64</option><option selected>128</option><option>192</option><option>256</option></select></label>
+ <label>detail <select id="det"><option>64</option><option>96</option><option selected>128</option><option>192</option><option>256</option></select></label>
  <label id="modewrap" hidden>view <select id="mode2"><option value="side">side by side</option><option value="diff">difference A&minus;B</option></select></label>
  <label id="maskwrap" hidden><input id="maskon" type="checkbox" checked> mask</label>
  <label class="d3"><input id="dust" type="checkbox" checked> hide dust</label>
@@ -70,6 +70,7 @@ const RMODE = QS.get("render") || RENDER_DEFAULT;     // gpu | soft | auto (auto
 const SOFT = RMODE === "soft" || (RMODE !== "gpu" && /swiftshader|llvmpipe|software|basic render|softpipe/i.test(GPU));
 const SCALE = SOFT && !CHROME ? 0.5 : 1;               // a screenshot is taken at full resolution even when slow
 if (SOFT) $("det").value = "64";
+else if (matchMedia("(max-width:760px)").matches) $("det").value = "96";   // phones: smaller cube, iOS ends pages that use too much memory
 if (QS.get("detail")) $("det").value = String(Math.min(256, Math.max(32, parseInt(QS.get("detail"), 10) || 128)));
 $("mode").textContent = (SOFT ? "software rendering (no GPU found): reduced quality \u2013 " : "GPU: ") + GPU;
 
@@ -360,12 +361,19 @@ $("det").addEventListener("change", () => load($("det").value));
 $("reset").onclick = () => { R = R0; zoom = 2.9; $("cut").value = 100; redraw(); };
 $("png").onclick = () => { draw(); cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b);
   a.download = (FILES.length === 1 ? FILES[0].replace(/\\.[^.]+$/, "") : "maps") + ".png"; a.click(); URL.revokeObjectURL(a.href); }); };
-let drag = null;
-cv.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; });
-cv.addEventListener("pointerup", () => { drag = null; cv.style.cursor = "grab"; });
-cv.addEventListener("pointermove", e => { if (!drag) return;
-  R = mul(mul(rot("x", (e.clientY - drag[1]) * 0.01), rot("y", (e.clientX - drag[0]) * 0.01)), R);   // turn about the view axes
-  drag = [e.clientX, e.clientY]; redraw(); });
+const pts = new Map();
+let pinch0 = null;
+cv.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing";
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+const up = e => { pts.delete(e.pointerId); pinch0 = null; if (!pts.size) cv.style.cursor = "grab"; };
+cv.addEventListener("pointerup", up);
+cv.addEventListener("pointercancel", up);
+cv.addEventListener("pointermove", e => { const p = pts.get(e.pointerId); if (!p) return;
+  if (pts.size === 2 && pinch0) { pts.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (d > 0) { zoom = Math.min(8, Math.max(0.4, zoom * d / pinch0)); pinch0 = d; redraw(); } return; }
+  if (pts.size !== 1) return;
+  R = mul(mul(rot("x", (e.clientY - p[1]) * 0.01), rot("y", (e.clientX - p[0]) * 0.01)), R);   // turn about the view axes
+  pts.set(e.pointerId, [e.clientX, e.clientY]); redraw(); });
 cv.addEventListener("wheel", e => { e.preventDefault(); zoom = Math.min(8, Math.max(0.4, zoom * Math.exp(-e.deltaY * 0.001))); redraw(); }, {passive: false});
 cv.addEventListener("dblclick", () => $("reset").click());
 addEventListener("resize", redraw);

@@ -29,13 +29,14 @@ import re
 import secrets
 import gzip
 import sys
+import time
 import webbrowser
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
-from . import chimerax_bridge
+from . import chimerax_bridge, qr
 from .relion_treebuild import build_tree, ordered_jobs, render_svg
 from .relion_classes import class_iter_thumbs, class_overlap
 from .relion_maps import list_job_maps
@@ -640,12 +641,28 @@ def make_server(args):
     # in this process; the URL that `watch` prints holds a reusable one (the terminal is private), `reliontree render` mints
     # a one-time one per Chrome run (its command line is visible to other users via `ps`, a spent code is worthless).
     codes = {}
+    # Remote mode (`watch --remote HOST`): read-only view for another device over a private connection (Tailscale, SSH tunnel).
+    # Exactly one extra hostname is accepted; the routes that change settings, start ChimeraX, browse folders or switch the
+    # project do not exist (404), they are not just hidden in the page. See docs/adr/0001-remote-mode-is-read-only.md.
+    remote = getattr(args, "remote", None)
+    lan_test = getattr(args, "lan_test", None)   # the Wi-Fi address to listen on (never all interfaces: a VPN could be one)
+    if lan_test:    # home Wi-Fi test: plain http on this computer's LAN address, read-only like --remote (see cmd_watch's warning)
+        if not args.port:
+            raise SystemExit("reliontree: --lan-test needs a fixed --port (not 0)")
+        remote = args.remote = "%s:%d" % (lan_test, args.port)
+    if remote and project is None:
+        raise SystemExit("reliontree: --remote needs a project (run it inside one or pass the folder); the folder picker is off in remote mode")
+    gone = ("/open-3d", "/settings", "/settings-check")
 
     class Handler(BaseHTTPRequestHandler):
+        def end_headers(self):
+            self.send_header("Referrer-Policy", "no-referrer")     # the login code must not travel in a Referer header
+            super().end_headers()
+
         def _own_origin(self):
             origin = self.headers.get("Origin")
             return (self.headers.get("Host", "") in own_hosts
-                    and (origin is None or origin in ["http://" + h for h in own_hosts]))
+                    and (origin is None or origin in ["http://" + h for h in own_hosts] + ["https://" + h for h in own_hosts if remote and h == remote]))
 
         def _authorized(self, token):
             return self._own_origin() and secrets.compare_digest(str(token or ""), page_token)
@@ -659,11 +676,14 @@ def make_server(args):
             parts = urlsplit(self.path)
             pairs = parse_qsl(parts.query, keep_blank_values=True)
             key = next((v for k, v in pairs if k == "k"), None)
-            if key is not None and key in codes:
-                if codes[key]:
+            if key in codes and (not isinstance(codes[key], float) or codes[key] > time.time()):     # float = expiry time
+                if codes[key] is True:
                     codes.pop(key, None)
                 self.send_response(302)
-                self.send_header("Set-Cookie", "%s=%s; Path=/; HttpOnly; SameSite=Strict" % (cookie_name, page_token))
+                extra = ""
+                if remote:      # 30 days, but the token changes at every start, so a restart ends every login
+                    extra = "; Max-Age=2592000" + ("; Secure" if ":" not in remote and self.headers.get("Host", "") == remote else "")   # Secure: only over the https name
+                self.send_header("Set-Cookie", "%s=%s; Path=/; HttpOnly; SameSite=Strict%s" % (cookie_name, page_token, extra))
                 self.send_header("Location", parts.path + ("?" + urlencode([(k, v) for k, v in pairs if k != "k"]) if len(pairs) > 1 else ""))
                 self.end_headers()
                 return False
@@ -680,7 +700,7 @@ def make_server(args):
                 if not self._own_origin() or not self._logged_in():
                     self._deny()
                     return
-                if urlsplit(self.path).path != "/settings":
+                if remote or urlsplit(self.path).path != "/settings":
                     self._json({"error": "not found"}, status=404)
                     return
                 length = int(self.headers.get("Content-Length", "0"))
@@ -710,6 +730,25 @@ def make_server(args):
                 query = parse_qs(urlsplit(self.path).query)
                 error = None
                 route = urlsplit(self.path).path
+                if remote and (route in gone or "open" in query or "browse" in query):
+                    self._text("not found: %s" % route, 404)    # remote mode is read-only: these routes do not exist
+                    return
+                if route == "/phone":
+                    # QR code for the phone, only in --lan-test and only for a browser on this computer itself
+                    if not (lan_test and self.client_address[0] in ("127.0.0.1", lan_test)):
+                        self._text("not found: %s" % route, 404)
+                        return
+                    addr = "http://%s/?k=%s" % (remote, server.login_url(ttl=300).split("k=")[1])    # valid for 5 minutes: iOS may load a scanned link twice, a single-use code would fail the second time
+                    frag = ("%s<div class=qrtxt><p><b>Scan with your phone</b></p>"
+                            "<p style='color:#6b7280;font-size:10px' title='Same Wi-Fi only, plain http, read-only. The link holds a private key: do not share the QR code.'>Same Wi-Fi only. Private key inside, do not share.</p></div>" % qr.svg(addr, scale=4).replace('width="', 'data-w="', 1))
+                    body = (frag if "frag" in query else "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>reliontree on the phone</title>"
+                            "<body style='font-family:sans-serif;text-align:center;margin:2em auto;max-width:300px'>%s" % frag).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
                 if route not in ("/", "/open-3d", "/settings", "/settings-check", "/class-thumbs", "/overlap", "/orientation", "/view3d", "/volume", "/render", "/view3d-state"):
                     self._text("not found: %s" % route, 404)
                     return
@@ -804,11 +843,12 @@ def make_server(args):
                     # job id — fall back to the full tree rather than 500ing.
                     selected_job = None
                     tree = build_tree(state["project"], selected=None, max_hops=None)
-                browse_html = _render_browse_panel(browse_dir, state["project"], error,
+                browse_html = None if remote else _render_browse_panel(browse_dir, state["project"], error,
                                                      start_open=("browse" in query or "open" in query), token=page_token)
                 page = render_html(tree, title=str(state["project"]), token=page_token,
                                     refresh_seconds=args.interval, browse_html=browse_html,
-                                    selected_job=selected_job, interactive=True)
+                                    selected_job=selected_job, interactive=True, remote=bool(remote),
+                                    phone_link=bool(lan_test and self.client_address[0] in ("127.0.0.1", lan_test)))
                 body = page.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -839,15 +879,15 @@ def make_server(args):
         def log_message(self, format, *a):
             pass  # keep stdout clean; errors still surface via the page
 
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    server = ThreadingHTTPServer((lan_test or "127.0.0.1", args.port), Handler)
     port = server.server_address[1]     # the real one: --port 0 lets the system pick
     cookie_name = "reliontree_%d" % port
-    own_hosts = ("127.0.0.1:%d" % port, "localhost:%d" % port)
+    own_hosts = ("127.0.0.1:%d" % port, "localhost:%d" % port) + ((remote,) if remote else ())
     server.page_token, server.view_state = page_token, ""
 
-    def login_url(once=False):
+    def login_url(once=False, ttl=None):
         code = secrets.token_urlsafe(16)
-        codes[code] = once
+        codes[code] = (time.time() + ttl) if ttl else once    # ttl: usable again and again until it runs out (a phone may load a link twice)
         return "http://127.0.0.1:%d/?k=%s" % (port, code)
     server.login_url = login_url
     return server, "http://127.0.0.1:%d/" % port
@@ -917,10 +957,63 @@ def cmd_render(args):
         sys.exit(1)
 
 
+def _private_ip(value):
+    import ipaddress
+    try:
+        ip = ipaddress.IPv4Address(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("%r is not an IPv4 address (example: 192.168.178.20, see System Settings > Wi-Fi > Details)" % value)
+    if not ip.is_private or ip.is_unspecified:
+        raise argparse.ArgumentTypeError("%s is not a private home-network address" % value)
+    return value
+
+
+def _remote_host(value):
+    if not re.fullmatch(r"[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:\d{1,5})?", value) or value.startswith(("127.", "0.0.0.0")):
+        raise argparse.ArgumentTypeError("%r is not a hostname (example: my-mac.tailnet.ts.net)" % value)
+    return value.lower()
+
+
+def _print_qr(address):
+    """Scan it with the phone camera: the same address as the line above."""
+    from . import qr
+    try:
+        print("\n" + qr.terminal(address) + "\n(scan with the phone camera)", flush=True)
+    except ValueError:      # an address longer than a small QR code: the printed line still works
+        pass
+
+
 def cmd_watch(args):
     server, url = make_server(args)
     url = server.login_url()
-    print("reliontree watch: %s (refreshing every %ds, Ctrl-C to stop)" % (url, args.interval), flush=True)
+    remote = getattr(args, "remote", None)
+    if getattr(args, "lan_test", None):
+        code = url.split("k=")[1]
+        print("\nreliontree phone test (read-only, plain http, same Wi-Fi only)\n", flush=True)
+        print("  1. On THIS computer open:   http://%s/?k=%s" % (remote, code), flush=True)
+        print("  2. Scan the QR code in the page (top right) with the phone camera.", flush=True)
+        print("\n  Stop with Ctrl-C. A new login code is made at every start; do not share it.", flush=True)
+        print("  The connection is not encrypted: use it for a short test at home, with public data only.\n", flush=True)
+        args.no_open = True
+    elif remote:
+        port = server.server_address[1]
+        scheme = "http" if ":" in remote else "https"
+        print("reliontree watch --remote (read-only): %s://%s/?k=%s" % (scheme, remote, url.split("k=")[1]), flush=True)
+        print("1. publish it inside your private network:  tailscale serve --bg http://127.0.0.1:%d" % port, flush=True)
+        print("   or, without Tailscale, on the device:  ssh -L %d:127.0.0.1:%d <this-host>  and open  http://localhost:%d/?k=%s" % (port, port, port, url.split("k=")[1]), flush=True)
+        print("   never use 'tailscale funnel': it would make the page public. A new login code is made at every start.", flush=True)
+        _print_qr("%s://%s/?k=%s" % (scheme, remote, url.split("k=")[1]))
+        args.no_open = True
+    else:
+        print("reliontree watch: %s (refreshing every %ds, Ctrl-C to stop)" % (url, args.interval), flush=True)
+    if remote and sys.platform == "darwin":
+        # A locked screen does not stop the server, but an idle Mac going to sleep does: hold it awake as long as this process lives.
+        try:
+            import subprocess
+            subprocess.Popen(["caffeinate", "-i", "-s", "-w", str(os.getpid())])
+            print("  This Mac stays awake while reliontree runs (a locked screen is fine; closing the lid is not).\n", flush=True)
+        except OSError:
+            pass
     if os.environ.get("SSH_CONNECTION"):    # on a login node: the command for the laptop that forwards the port
         host = os.environ.get("HOSTNAME") or "<this-host>"
         print("on your own computer:  ssh -L %d:127.0.0.1:%d %s   then open the address above in its browser" % (server.server_address[1], server.server_address[1], host), flush=True)
@@ -1089,6 +1182,10 @@ def _build_parser():
     sp.add_argument("--port", type=int, default=8710)
     sp.add_argument("--interval", type=int, default=10, help="browser auto-refresh interval in seconds")
     sp.add_argument("--no-open", action="store_true", help="don't auto-open the browser")
+    sp.add_argument("--lan-test", metavar="WIFI_IP", type=_private_ip,
+                    help="TEST ONLY: read-only view on your home Wi-Fi without encryption, listening only on this address of your computer (like --remote)")
+    sp.add_argument("--remote", metavar="HOSTNAME", type=_remote_host,
+                    help="read-only mode for a phone or tablet: also accept this one hostname (e.g. my-mac.tailnet.ts.net), settings, ChimeraX and folder browsing are switched off")
     sp.set_defaults(func=cmd_watch)
 
     sp = sub.add_parser("render", help="headless Chrome PNGs of the 3D view of jobs' main maps (no display needed; works in a batch script)")
@@ -1146,6 +1243,8 @@ def main(argv=None):
         sys.exit(1)
     except (ValueError, OSError) as exc:
         print("reliontree: %s" % exc, file=sys.stderr)
+        if getattr(exc, "errno", None) == 48:     # EADDRINUSE: another reliontree (or program) holds the port
+            print("this port is taken, probably by another reliontree: pick a different one with --port <number> (each run has its own login code)", file=sys.stderr)
         sys.exit(2)
 
 

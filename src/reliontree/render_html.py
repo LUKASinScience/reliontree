@@ -19,6 +19,7 @@ _PAGE = """<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>reliontree — {title_short}</title>
 <style>
 {theme_css}
@@ -87,6 +88,7 @@ _PAGE = """<!doctype html>
   .drawer .close-btn, .modal-box .close-btn {{ float: right; border: none; background: none; font-size: 16px;
                          cursor: pointer; color: var(--text-muted); line-height: 1; }}
   .drawer .close-btn:hover, .modal-box .close-btn:hover {{ color: var(--text); }}
+  .drawer .close-btn, .modal-box .close-btn, .qrx {{ font-size: 26px; min-width: 40px; min-height: 40px; }}
   .drawer table {{ border-collapse: collapse; width: 100%; table-layout: fixed; }}
   .modal-box table {{ border-collapse: collapse; width: 100%; }}
   .drawer td, .modal-box td {{ padding: 3px 8px 3px 0; vertical-align: top; font-size: 12px; border-bottom: none; }}
@@ -111,11 +113,54 @@ _PAGE = """<!doctype html>
                 max-height: 85vh; overflow-y: auto; overflow-x: auto; }}
   .modal-box table.diff {{ table-layout: auto; }}
   .modal-box td.diff-key {{ padding-top: 10px; }}
+  /* Mobile layout: the Job list is the start page, the tree opens with the "Tree" button. */
+  #topRow {{ display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }}
+  #topRow h1 {{ min-width: 0; }}
+  #qrDock {{ flex: none; margin: 0 0 8px; }}
+  .qrcard {{ position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 26px 8px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 11px; line-height: 1.3; max-width: 250px; }}
+  .qrcard svg {{ flex: none; width: 96px; height: 96px; border-radius: 6px; }}
+  .qrcard .qrtxt {{ min-width: 0; }}
+  .qrcard p {{ margin: 0 0 4px; }}
+  .qrx {{ position: absolute; top: 2px; right: 2px; border: 0; background: none; font-size: 16px; line-height: 1; padding: 2px 6px; cursor: pointer; z-index: 1; }}
+  .remote #v3chi, .remote [onclick*="open3d"], .remote button[title*="in ChimeraX"] {{ display: none !important; }}
+  #treeBtn, #backBtn, #phoneBar {{ display: none; }}
+  /* Touch screens at any width (tablets): bigger targets, no iOS focus-zoom; the two-pane layout stays */
+  @media (pointer: coarse) {{
+    button, select, #sidebar input[type=text] {{ min-height: 40px; }}
+    #sidebar input[type=text], select {{ font-size: 16px; }}
+    .job-item {{ padding-top: 10px; padding-bottom: 10px; }}
+    .job-item .pick, .job-item .tree-btn {{ min-width: 36px; min-height: 36px; }}
+    .drawer {{ width: min(420px, 92vw); }}
+  }}
+  @media (min-width: 761px) and (max-width: 1100px) {{ #sidebar {{ width: 240px; }} }}
+  @media (max-width: 760px) {{
+    body {{ display: block; height: auto; background: var(--bg); }}
+    #sidebar {{ width: auto; border-right: 0; min-height: 100vh; box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom); }}
+    #main {{ display: none; padding: 0 12px 12px; }}
+    body.show-main #main {{ display: block; }}
+    body.show-main #sidebar {{ display: none; }}
+    /* same idea as LaBook's phone top bar: slim, sticky, one primary button */
+    #phoneBar, #backBtn {{ display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 20; height: 48px;
+        padding: 0 12px; margin: 0 0 8px; background: var(--surface); border-bottom: 1px solid var(--border); box-sizing: border-box; }}
+    #phoneBar b {{ flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }}
+    #treeBtn {{ display: inline-block; margin: 0; padding: 0 14px; min-height: 36px; }}
+    #backBtn {{ width: calc(100% + 24px); margin: 0 -12px 8px; border-width: 0 0 1px; text-align: left; font-size: 14px; }}
+    #sidebar input[type=text], #sidebar select {{ font-size: 16px; min-height: 40px; }}     /* 16px: iOS Safari zooms smaller inputs on focus */
+    #qrDock {{ display: none !important; }}
+    #main select {{ max-width: 100%; box-sizing: border-box; }}
+    #pathBar {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }}     /* pointless to scan from the phone itself */
+    #compareBar, .job-item input[type=checkbox], .job-item .pick, .job-item .tree-btn {{ display: none !important; }}   /* compare and path picking need a mouse */
+    .job-item {{ margin: 0 12px 8px; padding: 12px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 10px; background: var(--surface); }}
+    .job-item .job-label {{ font-size: 15px; }}
+    #sidebar button, #sidebar select, #main button, #main select {{ min-height: 40px; }}
+    .drawer, #detail {{ width: 100vw; max-width: 100vw; box-sizing: border-box; }}
+  }}
 {view_css}
 </style>
 </head>
-<body>
+<body class="{body_class}">
 <div id="sidebar">
+  <div id="phoneBar"><b title="{title}">{title_short}</b><button id="treeBtn" onclick="document.body.classList.add('show-main')">&#9638; Tree</button></div>
   <input id="jobFilter" type="text" placeholder="filter jobs...">
   <div id="filterRow" style="display:flex; gap:6px; margin:0 12px 8px;">
     <select id="typeFilter" style="flex:1; min-width:0;"><option value="">all types</option></select>
@@ -144,7 +189,8 @@ _PAGE = """<!doctype html>
   <div id="jobList"></div>
 </div>
 <div id="main">
-<h1 title="{title}">{title_short}{experiment_badge}</h1>
+<button id="backBtn" onclick="document.body.classList.remove('show-main')">&larr; Jobs</button>
+<div id="topRow"><h1 title="{title}">{title_short}{experiment_badge}</h1>{qr_dock}</div>
 <div id="toolbar">
   <button id="viewToggle" onclick="toggleView()">&#9638; Table view</button>
   <select id="exportSel" onchange="doExport(this.value); this.value = ''" title="export the tree or the table">
@@ -161,7 +207,7 @@ _PAGE = """<!doctype html>
     <button onclick="actualSize()" title="cards at actual size, back to the top">100%</button><button onclick="overview()" title="whole tree on one screen">Overview</button></span>
   {auto_refresh_toggle}
   <span id="updated"></span>
-  <button onclick="openDrawer('browse')" style="margin-left:auto">&#128194; Browse project</button>{settings_button}
+  {browse_button}{settings_button}
 </div>
 {scope_banner}
 <div id="pathPanel" hidden></div>
@@ -563,6 +609,8 @@ function renderJobList(filter) {{
     stateBadge.textContent = info.state;
     meta.appendChild(stateBadge);
     let extra = "";
+    const cls = (info.classes || []).filter(x => x.iter > 0);
+    if (cls.length) extra += "it " + cls[cls.length - 1].iter + "  ";
     if (info.resolution_angstrom) extra += info.resolution_angstrom.toFixed(1) + " Å";
     if (info.n_particles) extra += (extra.trim() ? "  " : "") + info.n_particles.toLocaleString('en-US');
     if (extra) meta.appendChild(document.createTextNode(extra));
@@ -576,6 +624,26 @@ function renderJobList(filter) {{
   }}
   try {{ markSidebar(); }} catch (e) {{}}  // path view not initialised yet on the first call
 }}
+
+
+// Phone QR (--lan-test, on the computer itself only): a card at the top right, switched on or off like LaBook's phone scanning.
+// Every open fetches a fresh single-use login code, so a code is never kept lying around in the page.
+function toggleQr(force) {{
+  const dock = document.getElementById("qrDock");
+  if (!dock) return;
+  let on = force;
+  if (on === undefined) {{ try {{ on = localStorage.getItem("rt_qr") === "0"; }} catch (e) {{ on = true; }} }}
+  try {{ localStorage.setItem("rt_qr", on ? "1" : "0"); }} catch (e) {{}}
+  if (!on) {{
+    dock.innerHTML = "<button onclick='toggleQr(true)' title='show the QR code to open this page on your phone'>&#128241; Phone</button>";
+    return;
+  }}
+  dock.innerHTML = "<div class=qrcard>...</div>";
+  fetch("/phone?frag=1").then(r => r.text()).then(h => {{
+    dock.innerHTML = "<div class=qrcard><button class=qrx onclick='toggleQr(false)' title='turn the phone QR off'>&times;</button>" + h + "</div>";
+  }}).catch(() => {{ dock.textContent = "could not load the QR code"; }});
+}}
+if (document.getElementById("qrDock")) {{ let on = true; try {{ on = localStorage.getItem("rt_qr") !== "0"; }} catch (e) {{}} toggleQr(on); }}
 
 // Collapsed by default. One card per class (map thumbnail, share bar) and
 // a convergence chart: % of particles that switched class each iteration,
@@ -1008,7 +1076,7 @@ document.querySelectorAll(".job-card").forEach(el => {{
   el.addEventListener("mouseleave", () => highlight(pinned));
 }});
 
-addCardChips();
+if (!document.body.classList.contains("remote")) addCardChips();    // the chips open ChimeraX
 // Deep link: #Class3D/job004 opens that job's drawer.
 document.querySelectorAll(".mask-chip").forEach(el => el.addEventListener("click", e => {{ e.stopPropagation(); selectJob(el.dataset.job); }}));
 {view_js}
@@ -1106,7 +1174,7 @@ def _renders_of(job_dir, job):
 
 
 def render_html(tree, title="RELION job tree", refresh_seconds=None, browse_html=None,
-                 selected_job=None, interactive=False, token=""):
+                 selected_job=None, interactive=False, token="", remote=False, phone_link=False):
     """A single self-contained HTML string embedding the SVG tree plus a
     click-to-browse sidebar: a filterable job list and a detail panel
     (state, resolution, particle count, parents, job options) driven by
@@ -1196,8 +1264,11 @@ def render_html(tree, title="RELION job tree", refresh_seconds=None, browse_html
         scope_banner=scope_banner,
         interactive_json=json.dumps(bool(interactive)),
         token_json=json.dumps(token if interactive else ""),
-        settings_button=_SETTINGS_BUTTON if interactive else "",
-        settings_panel=_SETTINGS_PANEL if interactive else "",
+        settings_button=_SETTINGS_BUTTON if interactive and not remote else "",
+        settings_panel=_SETTINGS_PANEL if interactive and not remote else "",
+        browse_button=""  if remote else "<button onclick=\"openDrawer('browse')\" style=\"margin-left:auto\">&#128194; Browse project</button>",
+        body_class="remote" if remote else "",
+        qr_dock='<div id="qrDock"></div>' if phone_link else "",
         view_css=VIEW_CSS, view_js=VIEW_JS,
         settled=SETTLED_CHANGES, tiny=TINY_SHARE,
         type_colors_json=_js(type_colors),
