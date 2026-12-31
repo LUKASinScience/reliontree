@@ -4,7 +4,7 @@ name: Desktop app
 # bundled PyInstaller build of reliontree, so no Python is needed on the user's computer)
 # for macOS Apple Silicon, macOS Intel, Windows and Linux. Unsigned. Run it by hand from the
 # Actions tab, or push a tag like v0.6.0. The installers show up as workflow artifacts; a tag
-# also creates a DRAFT release (review and publish it by hand).
+# also creates and publishes a release with all installers (macOS arm64 and Intel, Windows, Linux).
 on:
   workflow_dispatch:
   push:
@@ -70,7 +70,7 @@ jobs:
             desktop/src-tauri/target/release/bundle/deb/*.deb
           if-no-files-found: error
 
-  # On a v* tag: collect every installer into one DRAFT release (review and publish it by hand).
+  # On a v* tag: collect every installer into one published release.
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-      - name: Create draft release
+      - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -89,6 +89,6 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "${FILES[@]}" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$GITHUB_REF_NAME" "${FILES[@]}" --draft --generate-notes \
+            gh release create "$GITHUB_REF_NAME" "${FILES[@]}" --generate-notes \
               --title "reliontree ${GITHUB_REF_NAME#v}" --repo "$GITHUB_REPOSITORY"
           fi

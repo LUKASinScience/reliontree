@@ -48,6 +48,28 @@ reliontree methods .                              # draft methods paragraph
 reliontree tree . --format html -o tree.html      # one static file, no server
 ```
 
+## On a phone or tablet
+
+reliontree runs in the browser of a phone or tablet as a read-only view; the computer keeps running it.
+
+```bash
+reliontree watch . --remote <hostname>              # private connection (Tailscale or SSH tunnel), prints a QR code
+reliontree watch . --port 8922 --lan-test <wifi-ip> # short test on the home Wi-Fi, QR code in the page
+```
+
+The phone gets a job list with iteration, resolution and state, the job tree with touch pan and zoom, and the built-in
+3D viewer. ChimeraX buttons, settings and the project browser are not there.
+
+<table>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/screenshot-phone-jobs.png" alt="Job list on a phone"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/LUKASinScience/reliontree/main/docs/assets/screenshot-phone-tree.png" alt="Job tree on a phone"></td>
+</tr>
+</table>
+
+Details:
+[Phone and tablet](https://lukasinscience.github.io/reliontree/phone/).
+
 ## More in the guide
 
 | Topic | Page |
@@ -55,6 +77,7 @@ reliontree tree . --format html -o tree.html      # one static file, no server
 | All commands, options and exit codes | [Command reference](https://lukasinscience.github.io/reliontree/commands/) |
 | Comparing jobs and classifications | [Comparing jobs](https://lukasinscience.github.io/reliontree/compare/) |
 | Built-in 3D viewer and opening maps in ChimeraX | [ChimeraX and 3D](https://lukasinscience.github.io/reliontree/chimerax/) |
+| Following a project from a phone or tablet (browser, read-only) | [Phone and tablet](https://lukasinscience.github.io/reliontree/phone/) |
 | Scripts and AI assistants (read-only MCP server) | [Scripts and AI](https://lukasinscience.github.io/reliontree/ai/) |
 | Python library, desktop app, SLURM and modules, notes from other tools | [Library and other tools](https://lukasinscience.github.io/reliontree/more/) |
 

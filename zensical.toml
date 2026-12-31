@@ -17,6 +17,7 @@ nav = [
   { "Commands" = "commands.md" },
   { "Comparing jobs" = "compare.md" },
   { "ChimeraX and 3D" = "chimerax.md" },
+  { "Phone and tablet" = "phone.md" },
   { "Scripts and AI" = "ai.md" },
   { "Library and other tools" = "more.md" },
   { "FAQ" = "faq.md" },

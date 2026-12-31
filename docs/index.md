@@ -81,6 +81,14 @@ an HPC login node (no X11, no root) or a cloud VM.
 
     [Install](#install)
 
+-   :material-cellphone: **Phone and tablet**
+
+    ---
+
+    Follow a project in the browser of your phone: on the same Wi-Fi at home, or over a private connection when you are away. Read-only, no app.
+
+    [Phone and tablet](phone.md)
+
 </div>
 
 ## Install
